@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Математическая головоломка для детей</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Comic Sans MS', 'Arial Rounded MT Bold', sans-serif;
+        }
+
+        body {
+            background-color: #e6e6fa;
+            color: #4b0082;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Анимированный звёздный фон с параллаксом */
+        .stars-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+        }
+
+        .star {
+            position: absolute;
+            background-color: #fff;
+            border-radius: 50%;
+            animation: twinkle 3s infinite alternate;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: rgba(255, 255, 255, 0.8);
+            border-radius: 20px;
+            box-shadow: 0 5px 15px rgba(147, 112, 219, 0.3);
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        h1 {
+            font-size: 2.8rem;
+            color: #6a0dad;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #9370db;
+            margin-bottom: 20px;
+        }
+
+        .progress-container {
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(147, 112, 219, 0.2);
+        }
+
+        .progress-text {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #8a2be2;
+        }
+
+        .game-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .area-title {
+            font-size: 1.5rem;
+            text-align: center;
+            margin-bottom: 15px;
+            color: #8a2be2;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .heap-container, .puzzle-container {
+            flex: 1;
+            min-width: 300px;
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(147, 112, 219, 0.3);
+        }
+
+        .heap {
+            min-height: 300px;
+            border: 3px dashed #ba55d3;
+            border-radius: 15px;
+            padding: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            position: relative;
+        }
+
+        .puzzle {
+            min-height: 300px;
+            border: 3px solid #9370db;
+            border-radius: 15px;
+            padding: 0;
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 0;
+            background-color: #f8f8ff;
+        }
+
+        .puzzle-slot {
+            border: 1px solid #d8bfd8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .puzzle-slot.over {
+            background-color: rgba(218, 112, 214, 0.3);
+        }
+
+        .puzzle-slot.correct {
+            border-color: #32cd32;
+            background-color: rgba(144, 238, 144, 0.2);
+        }
+
+        .fragment {
+            width: 80px;
+            height: 80px;
+            cursor: grab;
+            border-radius: 10px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s, box-shadow 0.3s;
+            user-select: none;
+            background-size: cover;
+            background-position: center;
+            position: absolute;
+        }
+
+        .fragment:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.3);
+            z-index: 10;
+        }
+
+        .fragment.dragging {
+            opacity: 0.8;
+            cursor: grabbing;
+            transform: scale(1.1);
+            z-index: 100;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        .fragment.in-heap {
+            position: static;
+        }
+
+        .fragment.in-puzzle {
+            position: absolute;
+        }
+
+        .fragment.placed {
+            cursor: default;
+            animation: placed 0.5s ease;
+        }
+
+        @keyframes placed {
+            0% { transform: scale(1.1); }
+            50% { transform: scale(0.95); }
+            100% { transform: scale(1); }
+        }
+
+        .question-container {
+            display: none;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 25px;
+            margin-top: 20px;
+            box-shadow: 0 5px 20px rgba(147, 112, 219, 0.4);
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .question-title {
+            font-size: 1.8rem;
+            color: #6a0dad;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .question-text {
+            font-size: 1.6rem;
+            text-align: center;
+            margin-bottom: 25px;
+            color: #4b0082;
+            min-height: 60px;
+        }
+
+        .answers {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .answer-btn {
+            padding: 15px;
+            font-size: 1.4rem;
+            background-color: #9370db;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .answer-btn:hover {
+            background-color: #8a2be2;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .answer-btn.correct {
+            background-color: #32cd32;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .answer-btn.wrong {
+            background-color: #ff4500;
+        }
+
+        .score-info {
+            text-align: center;
+            font-size: 1.2rem;
+            color: #4b0082;
+            margin-top: 15px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            font-size: 1.2rem;
+            background-color: #ba55d3;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:hover {
+            background-color: #9932cc;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .completion-message {
+            display: none;
+            text-align: center;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            margin-top: 30px;
+            box-shadow: 0 5px 20px rgba(147, 112, 219, 0.5);
+            animation: fadeIn 0.8s;
+        }
+
+        .completion-title {
+            font-size: 2.5rem;
+            color: #32cd32;
+            margin-bottom: 20px;
+        }
+
+        .final-score {
+            font-size: 1.8rem;
+            color: #6a0dad;
+            margin-bottom: 20px;
+        }
+
+        /* Адаптивность */
+        @media (max-width: 768px) {
+            .game-area {
+                flex-direction: column;
+            }
+            
+            .answers {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 2.2rem;
+            }
+            
+            .fragment {
+                width: 60px;
+                height: 60px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Звёздный фон -->
+    <div class="stars-bg" id="starsBg"></div>
+    
+    <div class="container">
+        <header>
+            <h1>🧩 Математическая головоломка 🧮</h1>
+            <div class="subtitle">Сложение и вычитание в пределах 10 для детей 5-6 лет</div>
+        </header>
+        
+        <div class="progress-container">
+            <div class="progress-text" id="progressText">Прогресс выполнения: 0 фрагментов из 18</div>
+        </div>
+        
+        <div class="game-area">
+            <div class="heap-container">
+                <div class="area-title">Фрагменты картинок</div>
+                <div class="heap" id="heap"></div>
+            </div>
+            
+            <div class="puzzle-container">
+                <div class="area-title">Собери картинку</div>
+                <div class="puzzle" id="puzzle"></div>
+            </div>
+        </div>
+        
+        <!-- Контейнер с вопросами -->
+        <div class="question-container" id="questionContainer">
+            <div class="question-title">Математический вопрос!</div>
+            <div class="question-text" id="questionText"></div>
+            <div class="answers" id="answersContainer"></div>
+            <div class="score-info" id="scoreInfo"></div>
+        </div>
+        
+        <!-- Контейнер с сообщением о завершении -->
+        <div class="completion-message" id="completionMessage">
+            <div class="completion-title">🎉 Поздравляем! 🎉</div>
+            <div class="final-score" id="finalScore"></div>
+            <p>Вы собрали пазл и ответили на все математические вопросы!</p>
+            <div class="controls">
+                <button class="btn" id="restartBtn">Играть снова</button>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button class="btn" id="checkBtn">Проверить пазл</button>
+            <button class="btn" id="hintBtn">Подсказка</button>
+        </div>
+    </div>
+
+    <script>
+        // Глобальные переменные игры
+        let placedFragments = 0;
+        let totalFragments = 18;
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let attempts = 0;
+        let questionCounter = 0;
+        let correctPlacements = 0;
+        let draggedFragment = null;
+        
+        // Вопросы для детей 5-6 лет (сложение и вычитание в пределах 10)
+        const questions = [
+            {
+                text: "Вставь пропущенное число: 1 + ... = 3",
+                correctAnswer: "2",
+                answers: ["1", "2", "3", "4"]
+            },
+            {
+                text: "Реши пример: 5 - 4 = ...",
+                correctAnswer: "1",
+                answers: ["1", "2", "3", "0"]
+            },
+            {
+                text: "Вставь пропущенное число: 0, ..., 2, 3, ..., 5, ..., 7, 8,..., 10.",
+                correctAnswer: "1,4,6,9",
+                answers: ["1,4,6,9", "1,5,6,9", "2,4,6,9", "1,4,7,9"]
+            },
+            {
+                text: "Реши пример: 4 + 3 = ...",
+                correctAnswer: "7",
+                answers: ["5", "6", "7", "8"]
+            },
+            {
+                text: "Вставь пропущенное число: 8 - ... = 3",
+                correctAnswer: "5",
+                answers: ["4", "5", "6", "7"]
+            },
+            {
+                text: "Реши пример: 5 + 4 = ...",
+                correctAnswer: "9",
+                answers: ["8", "9", "10", "7"]
+            },
+            {
+                text: "Вставь пропущенное число: 10, 9, ..., ..., 6, 5, ..., ..., 2, 1, ... .",
+                correctAnswer: "8,7,4,3,0",
+                answers: ["8,7,4,3,0", "8,7,3,2,0", "7,6,4,3,0", "8,6,4,3,0"]
+            },
+            {
+                text: "Реши пример: 10 - 6 = ...",
+                correctAnswer: "4",
+                answers: ["3", "4", "5", "6"]
+            },
+            {
+                text: "Вставь пропущенное число: 6 + ... = 8",
+                correctAnswer: "2",
+                answers: ["1", "2", "3", "4"]
+            }
+        ];
+        
+        // Создаем звёздный фон с параллаксом
+        function createStarsBackground() {
+            const starsBg = document.getElementById('starsBg');
+            const starsCount = 100;
+            
+            for (let i = 0; i < starsCount; i++) {
+                const star = document.createElement('div');
+                star.classList.add('star');
+                
+                // Случайный размер звезды
+                const size = Math.random() * 3 + 1;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                
+                // Случайная позиция
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.top = `${Math.random() * 100}%`;
+                
+                // Случайная задержка анимации
+                star.style.animationDelay = `${Math.random() * 3}s`;
+                
+                starsBg.appendChild(star);
+            }
+        }
+        
+        // Генерация простых изображений-плейсхолдеров через base64
+        // В реальной игре здесь должны быть пути к вашим изображениям из папки images/
+        function generateFragmentImage(index) {
+            // Создаем цвета для разных фрагментов (сиреневая палитра)
+            const colors = [
+                '#e6e6fa', '#d8bfd8', '#dda0dd', '#da70d6', '#ba55d3',
+                '#9932cc', '#9400d3', '#8a2be2', '#9370db', '#8b008b',
+                '#7b68ee', '#6a5acd', '#483d8b', '#4b0082', '#663399',
+                '#800080', '#8b008b', '#9400d3'
+            ];
+            
+            const color = colors[index % colors.length];
+            
+            // Создаем простой SVG с номером фрагмента
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">
+                <rect width="100" height="100" fill="${color}" rx="10" ry="10"/>
+                <circle cx="50" cy="50" r="35" fill="white" opacity="0.7"/>
+                <text x="50" y="58" text-anchor="middle" font-size="30" font-weight="bold" fill="#4b0082">${index + 1}</text>
+            </svg>`;
+            
+            return `data:image/svg+xml;base64,${btoa(svg)}`;
+        }
+        
+        // Инициализация игры
+        function initGame() {
+            createStarsBackground();
+            createPuzzleSlots();
+            createFragments();
+            updateProgress();
+            setupEventListeners();
+        }
+        
+        // Создание слотов для пазла (3 строки × 6 столбцов)
+        function createPuzzleSlots() {
+            const puzzle = document.getElementById('puzzle');
+            puzzle.innerHTML = '';
+            
+            for (let i = 0; i < totalFragments; i++) {
+                const slot = document.createElement('div');
+                slot.classList.add('puzzle-slot');
+                slot.dataset.slotId = i;
+                puzzle.appendChild(slot);
+                
+                // Добавляем обработчики для drag-and-drop
+                slot.addEventListener('dragover', handleDragOver);
+                slot.addEventListener('dragenter', handleDragEnter);
+                slot.addEventListener('dragleave', handleDragLeave);
+                slot.addEventListener('drop', handleDrop);
+            }
+        }
+        
+        // Создание фрагментов пазла
+        function createFragments() {
+            const heap = document.getElementById('heap');
+            heap.innerHTML = '';
+            
+            // Создаем массив с индексами фрагментов и перемешиваем его
+            const fragmentIndexes = Array.from({length: totalFragments}, (_, i) => i);
+            shuffleArray(fragmentIndexes);
+            
+            // Создаем фрагменты
+            for (let i = 0; i < totalFragments; i++) {
+                const fragment = document.createElement('div');
+                fragment.classList.add('fragment', 'in-heap');
+                fragment.dataset.fragmentId = fragmentIndexes[i];
+                fragment.draggable = true;
+                fragment.id = `fragment-${fragmentIndexes[i]}`;
+                
+                // Устанавливаем изображение
+                fragment.style.backgroundImage = `url('${generateFragmentImage(fragmentIndexes[i])}')`;
+                
+                // Позиционируем случайным образом в куче
+                const maxX = heap.clientWidth - 80;
+                const maxY = heap.clientHeight - 80;
+                const x = Math.random() * maxX;
+                const y = Math.random() * maxY;
+                
+                fragment.style.left = `${x}px`;
+                fragment.style.top = `${y}px`;
+                
+                // Добавляем обработчики событий drag-and-drop
+                fragment.addEventListener('dragstart', handleDragStart);
+                fragment.addEventListener('dragend', handleDragEnd);
+                
+                heap.appendChild(fragment);
+            }
+        }
+        
+        // Перемешивание массива (алгоритм Фишера-Йетса)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+        
+        // Обновление прогресса
+        function updateProgress() {
+            document.getElementById('progressText').textContent = 
+                `Прогресс выполнения: ${placedFragments} фрагментов из ${totalFragments}`;
+        }
+        
+        // Обработчики событий drag-and-drop
+        function handleDragStart(e) {
+            draggedFragment = this;
+            this.classList.add('dragging');
+            
+            // Устанавливаем данные для передачи
+            e.dataTransfer.setData('text/plain', this.dataset.fragmentId);
+            e.dataTransfer.effectAllowed = 'move';
+        }
+        
+        function handleDragEnd() {
+            this.classList.remove('dragging');
+            draggedFragment = null;
+            
+            // Убираем подсветку со всех слотов
+            document.querySelectorAll('.puzzle-slot').forEach(slot => {
+                slot.classList.remove('over');
+            });
+        }
+        
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+        
+        function handleDragEnter(e) {
+            e.preventDefault();
+            this.classList.add('over');
+        }
+        
+        function handleDragLeave() {
+            this.classList.remove('over');
+        }
+        
+        function handleDrop(e) {
+            e.preventDefault();
+            this.classList.remove('over');
+            
+            if (!draggedFragment) return;
+            
+            const fragmentId = parseInt(e.dataTransfer.getData('text/plain'));
+            const slotId = parseInt(this.dataset.slotId);
+            
+            // Проверяем, правильный ли это слот
+            if (fragmentId === slotId) {
+                // Правильное размещение
+                placeFragmentCorrectly(draggedFragment, this);
+                correctPlacements++;
+                
+                // Проверяем, нужно ли показать вопрос
+                if (correctPlacements % 2 === 0 && currentQuestionIndex < questions.length) {
+                    setTimeout(showQuestion, 500);
+                }
+            } else {
+                // Неправильное размещение - возвращаем фрагмент обратно в кучу
+                returnFragmentToHeap(draggedFragment);
+                
+                // Показываем сообщение об ошибке
+                showMessage("Попробуй еще раз! Этот фрагмент сюда не подходит.", "error");
+            }
+            
+            updateProgress();
+            
+            // Проверяем, завершена ли игра
+            if (placedFragments === totalFragments) {
+                setTimeout(checkPuzzleCompletion, 500);
+            }
+        }
+        
+        // Размещение фрагмента в правильном слоте
+        function placeFragmentCorrectly(fragment, slot) {
+            // Удаляем обработчики событий перетаскивания
+            fragment.removeEventListener('dragstart', handleDragStart);
+            fragment.removeEventListener('dragend', handleDragEnd);
+            
+            // Удаляем класс in-heap и добавляем placed
+            fragment.classList.remove('in-heap', 'dragging');
+            fragment.classList.add('in-puzzle', 'placed');
+            
+            // Устанавливаем фрагмент в слот
+            slot.appendChild(fragment);
+            
+            // Устанавливаем позиционирование
+            fragment.style.position = 'relative';
+            fragment.style.left = '0';
+            fragment.style.top = '0';
+            fragment.style.width = '100%';
+            fragment.style.height = '100%';
+            fragment.style.borderRadius = '0';
+            
+            // Добавляем класс correct слоту
+            slot.classList.add('correct');
+            
+            // Увеличиваем счетчик размещенных фрагментов
+            placedFragments++;
+            
+            // Воспроизводим звук успеха
+            playSuccessSound();
+        }
+        
+        // Возврат фрагмента в кучу
+        function returnFragmentToHeap(fragment) {
+            const heap = document.getElementById('heap');
+            
+            // Возвращаем фрагмент в кучу
+            fragment.classList.remove('dragging');
+            fragment.classList.add('in-heap');
+            
+            // Случайное позиционирование в куче
+            const maxX = heap.clientWidth - 80;
+            const maxY = heap.clientHeight - 80;
+            const x = Math.random() * maxX;
+            const y = Math.random() * maxY;
+            
+            fragment.style.left = `${x}px`;
+            fragment.style.top = `${y}px`;
+            fragment.style.width = '80px';
+            fragment.style.height = '80px';
+            fragment.style.borderRadius = '10px';
+            
+            heap.appendChild(fragment);
+        }
+        
+        // Показать вопрос
+        function showQuestion() {
+            if (currentQuestionIndex >= questions.length) return;
+            
+            const question = questions[currentQuestionIndex];
+            document.getElementById('questionText').textContent = question.text;
+            
+            // Очищаем контейнер с ответами
+            const answersContainer = document.getElementById('answersContainer');
+            answersContainer.innerHTML = '';
+            
+            // Перемешиваем ответы
+            const shuffledAnswers = shuffleArray([...question.answers]);
+            
+            // Создаем кнопки с ответами
+            shuffledAnswers.forEach(answer => {
+                const button = document.createElement('button');
+                button.classList.add('answer-btn');
+                button.textContent = answer;
+                button.dataset.answer = answer;
+                
+                button.addEventListener('click', handleAnswerClick);
+                answersContainer.appendChild(button);
+            });
+            
+            // Сбрасываем счетчик попыток
+            attempts = 0;
+            document.getElementById('scoreInfo').textContent = "Выбери правильный ответ!";
+            
+            // Показываем контейнер с вопросом
+            document.getElementById('questionContainer').style.display = 'block';
+            
+            // Прокручиваем к вопросу
+            document.getElementById('questionContainer').scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // Обработка клика по ответу
+        function handleAnswerClick(e) {
+            const selectedAnswer = e.target.dataset.answer;
+            const question = questions[currentQuestionIndex];
+            const isCorrect = selectedAnswer === question.correctAnswer;
+            
+            attempts++;
+            
+            if (isCorrect) {
+                // Правильный ответ
+                e.target.classList.add('correct');
+                
+                // Начисляем очки в зависимости от попытки
+                if (attempts === 1) {
+                    score += 10;
+                    document.getElementById('scoreInfo').textContent = "Отлично! +10 баллов";
+                } else if (attempts === 2) {
+                    score += 5;
+                    document.getElementById('scoreInfo').textContent = "Хорошо! +5 баллов";
+                }
+                
+                // Переходим к следующему вопросу через 1.5 секунды
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    document.getElementById('questionContainer').style.display = 'none';
+                    
+                    // Проверяем, завершена ли игра
+                    if (placedFragments === totalFragments && currentQuestionIndex >= questions.length) {
+                        setTimeout(showCompletionMessage, 500);
+                    }
+                }, 1500);
+                
+            } else {
+                // Неправильный ответ
+                e.target.classList.add('wrong');
+                
+                if (attempts >= 3) {
+                    document.getElementById('scoreInfo').textContent = "Правильный ответ: " + question.correctAnswer + ". Попробуй в следующем вопросе!";
+                    
+                    // Переходим к следующему вопросу через 2 секунды
+                    setTimeout(() => {
+                        currentQuestionIndex++;
+                        document.getElementById('questionContainer').style.display = 'none';
+                        
+                        // Проверяем, завершена ли игра
+                        if (placedFragments === totalFragments && currentQuestionIndex >= questions.length) {
+                            setTimeout(showCompletionMessage, 500);
+                        }
+                    }, 2000);
+                } else {
+                    document.getElementById('scoreInfo').textContent = `Попробуй еще раз! Попытка ${attempts} из 3`;
+                }
+            }
+        }
+        
+        // Проверка завершения пазла
+        function checkPuzzleCompletion() {
+            const allFragmentsPlaced = placedFragments === totalFragments;
+            const allSlotsCorrect = document.querySelectorAll('.puzzle-slot.correct').length === totalFragments;
+            
+            if (allFragmentsPlaced && allSlotsCorrect) {
+                // Если все вопросы уже заданы, показываем завершение
+                if (currentQuestionIndex >= questions.length) {
+                    showCompletionMessage();
+                } else {
+                    showMessage("Отлично! Пазл собран правильно! Продолжай отвечать на вопросы.", "success");
+                }
+            } else {
+                showMessage("Пазл собран не полностью или есть ошибки. Проверь ещё раз!", "error");
+            }
+        }
+        
+        // Показать сообщение о завершении игры
+        function showCompletionMessage() {
+            // Воспроизводим звук победы
+            playVictorySound();
+            
+            document.getElementById('finalScore').textContent = `Твой счёт: ${score} из 90 баллов`;
+            document.getElementById('completionMessage').style.display = 'block';
+            
+            // Прокручиваем к сообщению о завершении
+            document.getElementById('completionMessage').scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // Показать временное сообщение
+        function showMessage(text, type) {
+            // Создаем элемент сообщения
+            const message = document.createElement('div');
+            message.textContent = text;
+            message.style.cssText = `
+                position: fixed;
+                top: 20px;
+                left: 50%;
+                transform: translateX(-50%);
+                padding: 15px 25px;
+                border-radius: 15px;
+                color: white;
+                font-weight: bold;
+                font-size: 1.1rem;
+                z-index: 1000;
+                box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+                animation: fadeInOut 3s;
+            `;
+            
+            if (type === 'error') {
+                message.style.backgroundColor = '#ff4500';
+            } else if (type === 'success') {
+                message.style.backgroundColor = '#32cd32';
+            } else {
+                message.style.backgroundColor = '#9370db';
+            }
+            
+            // Добавляем анимацию
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes fadeInOut {
+                    0% { opacity: 0; top: 0; }
+                    10% { opacity: 1; top: 20px; }
+                    90% { opacity: 1; top: 20px; }
+                    100% { opacity: 0; top: 0; }
+                }
+            `;
+            document.head.appendChild(style);
+            
+            document.body.appendChild(message);
+            
+            // Удаляем сообщение через 3 секунды
+            setTimeout(() => {
+                document.body.removeChild(message);
+                document.head.removeChild(style);
+            }, 3000);
+        }
+        
+        // Воспроизведение звука успеха (встроен в base64)
+        function playSuccessSound() {
+            try {
+                // Создаем простой звуковой сигнал
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 800;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.5);
+            } catch (e) {
+                console.log("Аудио не поддерживается в этом браузере");
+            }
+        }
+        
+        // Воспроизведение звука победы (встроен в base64)
+        function playVictorySound() {
+            try {
+                // Создаем более сложный звук победы
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Создаем последовательность тонов
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+                let time = audioContext.currentTime;
+                
+                notes.forEach((frequency, index) => {
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.frequency.value = frequency;
+                    oscillator.type = 'sine';
+                    
+                    gainNode.gain.setValueAtTime(0, time);
+                    gainNode.gain.linearRampToValueAtTime(0.1, time + 0.1);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, time + 0.3);
+                    
+                    oscillator.start(time);
+                    oscillator.stop(time + 0.3);
+                    
+                    time += 0.2;
+                });
+            } catch (e) {
+                console.log("Аудио не поддерживается в этом браузере");
+            }
+        }
+        
+        // Настройка обработчиков событий
+        function setupEventListeners() {
+            // Кнопка проверки пазла
+            document.getElementById('checkBtn').addEventListener('click', checkPuzzleCompletion);
+            
+            // Кнопка подсказки
+            document.getElementById('hintBtn').addEventListener('click', () => {
+                if (placedFragments < totalFragments) {
+                    showMessage("Перетащи фрагмент на подходящее место в сетке. Цифра на фрагменте должна совпадать с номером ячейки!", "info");
+                } else {
+                    showMessage("Пазл уже собран! Ответь на оставшиеся вопросы.", "info");
+                }
+            });
+            
+            // Кнопка перезапуска игры
+            document.getElementById('restartBtn').addEventListener('click', restartGame);
+        }
+        
+        // Перезапуск игры
+        function restartGame() {
+            // Сбрасываем все переменные
+            placedFragments = 0;
+            currentQuestionIndex = 0;
+            score = 0;
+            attempts = 0;
+            questionCounter = 0;
+            correctPlacements = 0;
+            draggedFragment = null;
+            
+            // Скрываем сообщения
+            document.getElementById('questionContainer').style.display = 'none';
+            document.getElementById('completionMessage').style.display = 'none';
+            
+            // Пересоздаем игру
+            createPuzzleSlots();
+            createFragments();
+            updateProgress();
+            
+            showMessage("Игра перезапущена! Удачи!", "success");
+        }
+        
+        // Инициализация игры при загрузке страницы
+        document.addEventListener('DOMContentLoaded', initGame);
+        
+        // Сообщение об ошибках загрузки изображений
+        window.addEventListener('error', function(e) {
+            if (e.target.tagName === 'IMG') {
+                console.error('Ошибка загрузки изображения:', e.target.src);
+                showMessage("Ошибка загрузки изображения. Проверьте путь к файлам.", "error");
+            }
+        }, true);
+    </script>
+</body>
+</html>
